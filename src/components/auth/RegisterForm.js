@@ -3,11 +3,12 @@ import React, { useState } from 'react';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
-import { db, appId } from '../../services/firebase'; // Importe db et appId
-import InputField from '../common/InputField'; // Importe le composant InputField
+import { db, appId } from '../../services/firebase';
+import InputField from '../common/InputField';
+import Button from '../common/Button';
 
 function RegisterForm() {
-  const { auth } = useAuth(); // Récupère l'instance auth du contexte
+  const { auth } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
@@ -23,7 +24,6 @@ function RegisterForm() {
     setLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      // Créer un document utilisateur dans Firestore
       const userDocRef = doc(db, `artifacts/${appId}/users/${userCredential.user.uid}/userData`, 'profile');
       await setDoc(userDocRef, {
         email: userCredential.user.email,
@@ -45,13 +45,14 @@ function RegisterForm() {
 
   return (
     <form onSubmit={handleSignUp} className="space-y-4">
-      {message && <p className="text-red-300 text-sm mb-4">{message}</p>}
+      {message && <p className="text-red-500 text-sm mb-4">{message}</p>}
       <InputField
         type="email"
         placeholder="Email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         required
+        className="bg-gray-50 text-gray-800 placeholder-gray-400 border border-gray-300 focus:ring-green-500 focus:border-green-500"
       />
       <InputField
         type="password"
@@ -59,14 +60,15 @@ function RegisterForm() {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         required
+        className="bg-gray-50 text-gray-800 placeholder-gray-400 border border-gray-300 focus:ring-green-500 focus:border-green-500"
       />
-      <button
+      <Button
         type="submit"
-        className="w-full py-3 px-6 bg-green-500 hover:bg-green-600 text-white font-bold rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105"
+        className="w-full bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl shadow-lg"
         disabled={loading}
       >
         {loading ? 'Inscription en cours...' : 'Inscription'}
-      </button>
+      </Button>
     </form>
   );
 }

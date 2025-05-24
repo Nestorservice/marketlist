@@ -6,7 +6,7 @@ function Button({ children, onClick, type = 'button', className = '', disabled =
     <button
       type={type}
       onClick={onClick}
-      className={`py-3 px-6 font-bold rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105 ${className}`}
+      className={`py-3 px-6 font-bold rounded-xl shadow-md transition duration-300 ease-in-out transform hover:scale-105 ${className} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
       disabled={disabled}
     >
       {children}

@@ -9,4 +9,25 @@ body {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  /* La couleur de fond sera gérée par les composants React pour plus de flexibilité */
+}
+
+/* Styles pour le défilement personnalisé (optionnel, mais améliore l'esthétique) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4CAF50; /* Vert principal */
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #388E3C; /* Vert foncé au survol */
 }

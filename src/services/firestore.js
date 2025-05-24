@@ -1,5 +1,5 @@
 // src/services/firestore.js
-import { collection, doc, setDoc, getDoc, updateDoc, query, where, getDocs, arrayUnion, arrayRemove, FieldValue } from 'firebase/firestore';
+import { collection, doc, setDoc, getDoc, updateDoc, query, where, getDocs, arrayUnion, arrayRemove, serverTimestamp } from 'firebase/firestore';
 import { db, appId } from './firebase'; // Importe l'instance db et l'appId de notre config Firebase
 
 // --- Fonctions de gestion des Foyers ---
@@ -19,7 +19,7 @@ export const createFoyer = async (nomFoyer, proprietaireId, membresInitial = [])
 
     const foyerData = {
       nom: nomFoyer,
-      date_creation: FieldValue.serverTimestamp(), // Utilisez FieldValue.serverTimestamp() pour une date côté serveur
+      date_creation: serverTimestamp(), // Correction ici : utilisez serverTimestamp() directement
       id_proprietaire: proprietaireId,
       membres: membresInitial // Le tableau des membres, initialisé à vide ou avec les membres fournis
     };
@@ -108,6 +108,56 @@ export const removeFoyerMember = async (foyerId, membre) => {
     throw error;
   }
 };
+
+/**
+ * Récupère tous les foyers auxquels un utilisateur est lié (soit propriétaire, soit membre).
+ * @param {string} userId - L'UID de l'utilisateur.
+ * @returns {Promise<Array<object>>} Tableau des foyers.
+ */
+export const getUserFoyers = async (userId) => {
+  try {
+    const foyersCollectionRef = collection(db, `artifacts/${appId}/foyers`);
+    // Requête pour les foyers où l'utilisateur est propriétaire
+    const qOwner = query(foyersCollectionRef, where('id_proprietaire', '==', userId));
+    const ownerSnap = await getDocs(qOwner);
+
+    // Requête pour les foyers où l'utilisateur est membre (vérifie si l'UID de l'utilisateur est dans le tableau 'membres.id')
+    // Note: Firestore ne supporte pas directement les requêtes sur les sous-champs de tableaux d'objets sans indexation complexe.
+    // Pour simplifier et éviter les problèmes d'index, nous allons soit:
+    // 1. Récupérer tous les foyers et filtrer côté client (moins performant pour beaucoup de foyers)
+    // 2. Ou, si possible, stocker les UID des membres dans un tableau simple (`memberUids: []`) en plus du tableau d'objets `membres`.
+    // Pour l'instant, nous allons utiliser une approche avec `array-contains` sur un champ simple si on l'ajoute.
+    // Si 'membres' contient des objets, `array-contains` ne fonctionne que si l'objet est EXACTEMENT le même.
+    // La solution la plus robuste pour la recherche de membres est de maintenir un tableau d'UIDs de membres.
+
+    // Pour l'instant, nous allons nous baser sur le foyerId stocké dans le profil utilisateur
+    // ou une recherche par propriétaire.
+    // Une recherche par 'membres' (tableau d'objets) est complexe.
+    // Si nous voulons rechercher par membre, le modèle de données devrait inclure un champ `memberUids: string[]`.
+    // Pour cette itération, nous allons nous concentrer sur la liaison `foyerId` dans le profil utilisateur
+    // et la propriété.
+
+    const foyers = [];
+    ownerSnap.forEach(doc => {
+      foyers.push({ id: doc.id, ...doc.data() });
+    });
+
+    // Récupérer le foyer lié via le profil utilisateur (s'il y en a un et qu'il n'est pas déjà dans la liste)
+    const userProfile = await getUserProfile(userId);
+    if (userProfile && userProfile.foyerId) {
+      const linkedFoyer = await getFoyer(userProfile.foyerId);
+      if (linkedFoyer && !foyers.some(f => f.id === linkedFoyer.id)) {
+        foyers.push(linkedFoyer);
+      }
+    }
+
+    return foyers;
+  } catch (error) {
+    console.error("Erreur lors de la récupération des foyers de l'utilisateur:", error);
+    throw error;
+  }
+};
+
 
 // --- Fonctions de gestion des utilisateurs (liées au foyer) ---
 
